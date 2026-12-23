@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจำลองความสนใจทองคำของนักลงทุนรายย่อยไทย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#F8F7F4',
+            slatebg: '#F1F4F8',
+            navy: '#0F2537',
+            gold: '#B68A2C',
+            goldsoft: '#F6EFE0',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    input[type="range"].dss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"].dss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #0F2537;
+      border: 3px solid #B68A2C;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 37, 55, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].dss-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type="range"].dss-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #0F2537;
+      border: 3px solid #B68A2C;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 37, 55, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-ivory to-slatebg text-navy min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Header -->
+    <header class="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-goldsoft text-gold text-xs font-semibold tracking-wide">
+          <span>Econ408 Decision Support System</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-navy leading-snug">
+          ระบบจำลองความสนใจทองคำของนักลงทุนรายย่อยไทย
+        </h1>
+        <p class="text-sm text-slate-600 max-w-3xl">
+          ลองปรับสถานการณ์ราคาทอง ตลาดหุ้น และค่าเงินบาท เพื่อดูว่าคนไทยจะสนใจค้นหาข้อมูลทองคำเพิ่มขึ้นกี่เปอร์เซ็นต์ และกระแสความสนใจจะค้างอยู่นานกี่สัปดาห์
+        </p>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-navy text-sm font-medium hover:bg-slate-50 active:scale-[0.99] transition cursor-pointer whitespace-nowrap"
+        >
+          คืนค่าเริ่มต้น
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Step Simple Guide -->
+    <section class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+      <h2 class="text-sm font-bold text-navy mb-3">วิธีใช้งาน 3 ขั้นตอน</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+        <div class="rounded-xl bg-ivory p-4 border border-stone-200/70 flex gap-3 items-start">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center">1</span>
+          <p class="text-slate-700 leading-relaxed">เลือกบรรยากาศตลาดทองคำที่ต้องการจำลอง</p>
+        </div>
+        <div class="rounded-xl bg-ivory p-4 border border-stone-200/70 flex gap-3 items-start">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-gold text-white text-xs font-bold flex items-center justify-center">2</span>
+          <p class="text-slate-700 leading-relaxed">เลื่อนแถบปรับระดับการขึ้นราคาทอง ตลาดหุ้น และค่าเงินบาท</p>
+        </div>
+        <div class="rounded-xl bg-ivory p-4 border border-stone-200/70 flex gap-3 items-start">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center">3</span>
+          <p class="text-slate-700 leading-relaxed">ดูผลลัพธ์ว่าคนไทยจะสนใจค้นหาข้อมูลทองคำเพิ่มขึ้นกี่เปอร์เซ็นต์ และกระแสจะค้างอยู่นานกี่สัปดาห์</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Input Panel (Sliders) -->
+      <section class="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-navy">แผงปรับตัวแปร</h2>
+          <span id="activeLagBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-navy text-white whitespace-nowrap">
+            คงอยู่ 2 สัปดาห์
+          </span>
+        </div>
+
+        <form id="simForm" class="space-y-5" novalidate>
+          <!-- Scenario Select -->
+          <div>
+            <label for="scenarioSelect" class="block text-sm font-semibold text-navy mb-2">
+              บรรยากาศตลาดทองคำ (สถานการณ์จำลอง)
+            </label>
+            <select
+              id="scenarioSelect"
+              class="w-full rounded-xl border border-slate-300 bg-ivory px-3.5 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-gold cursor-pointer"
+            >
+              <option value="ideal">ภาวะตลาดปกติ (ข้อมูลนิ่ง ไม่มีข่าวใหญ่แทรกซ้อน)</option>
+              <option value="realistic" selected>ภาวะตลาดเหมือนจริง (มีกระแสข่าวและความผันผวนทั่วไป)</option>
+              <option value="adverse">ภาวะตลาดผันผวนรุนแรง (มีเหตุการณ์พลิกผัน/ราคาแกว่งหนัก)</option>
+            </select>
+          </div>
+
+          <!-- Slider 1: Gold Return -->
+          <div class="rounded-xl bg-ivory border border-stone-200/80 p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <label for="rGoldSlider" class="text-sm font-semibold text-navy leading-snug">
+                การเปลี่ยนแปลงของราคาทองคำในสัปดาห์นี้ (%)
+              </label>
+              <span id="rGoldVal" class="text-sm font-bold text-navy bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0">
+                +3.0%
+              </span>
+            </div>
+            <input
+              id="rGoldSlider"
+              type="range"
+              min="-5"
+              max="10"
+              step="0.1"
+              value="3.0"
+              class="dss-slider w-full"
+            />
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>-5%</span>
+              <span id="goldStatusBadge" class="px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap bg-goldsoft text-gold">
+                ขึ้นแรงผิดปกติ (Surge)
+              </span>
+              <span>+10%</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: SET Return -->
+          <div class="rounded-xl bg-ivory border border-stone-200/80 p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <label for="rSetSlider" class="text-sm font-semibold text-navy leading-snug">
+                การเปลี่ยนแปลงของตลาดหุ้นไทย SET (%)
+              </label>
+              <span id="rSetVal" class="text-sm font-bold text-navy bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0">
+                0.0%
+              </span>
+            </div>
+            <input
+              id="rSetSlider"
+              type="range"
+              min="-5"
+              max="5"
+              step="0.1"
+              value="0.0"
+              class="dss-slider w-full"
+            />
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>-5%</span>
+              <span>หุ้นลงคนมักมองหาทองคำ</span>
+              <span>+5%</span>
+            </div>
+          </div>
+
+          <!-- Slider 3: FX Return -->
+          <div class="rounded-xl bg-ivory border border-stone-200/80 p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <label for="rFxSlider" class="text-sm font-semibold text-navy leading-snug">
+                การเปลี่ยนแปลงของค่าเงินบาท (%)
+              </label>
+              <span id="rFxVal" class="text-sm font-bold text-navy bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0">
+                0.0%
+              </span>
+            </div>
+            <input
+              id="rFxSlider"
+              type="range"
+              min="-3"
+              max="3"
+              step="0.1"
+              value="0.0"
+              class="dss-slider w-full"
+            />
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>-3%</span>
+              <span class="font-medium text-slate-600">บวก = บาทอ่อน / ลบ = บาทแข็ง</span>
+              <span>+3%</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 px-4 rounded-xl bg-navy hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition active:scale-[0.99] cursor-pointer"
+          >
+            คำนวณผลลัพธ์
+          </button>
+        </form>
+      </section>
+
+      <!-- Results Dashboard -->
+      <section class="lg:col-span-8 space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">ผลกระทบสัปดาห์แรก</div>
+            <div id="kpiImpact" class="text-xl sm:text-2xl font-bold text-navy mt-1">+0.0%</div>
+            <div class="text-xs text-slate-500 mt-1">ความสนใจเปลี่ยนทันที</div>
+          </div>
+
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">ผลกระทบสะสมระยะยาว</div>
+            <div id="kpiCumulative" class="text-xl sm:text-2xl font-bold text-gold mt-1">+0.0%</div>
+            <div class="text-xs text-slate-500 mt-1">ความสนใจรวมตลอดช่วงเวลา</div>
+          </div>
+
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">ระยะเวลาที่กระแสคงอยู่</div>
+            <div id="kpiDuration" class="text-xl sm:text-2xl font-bold text-navy mt-1">2 สัปดาห์</div>
+            <div class="text-xs text-slate-500 mt-1">ก่อนความสนใจค่อยๆ จางลง</div>
+          </div>
+
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">สถานะกระแสความสนใจ</div>
+            <div id="kpiStatus" class="text-base sm:text-lg font-bold text-gold mt-1.5 leading-tight">กระแสแรง FOMO</div>
+            <div id="kpiFit" class="text-xs text-slate-500 mt-1">R² = 0.4469</div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-sm font-bold text-navy">ผลกระทบต่อความสนใจในแต่ละสัปดาห์</h3>
+              <p class="text-xs text-slate-500">แสดงเปอร์เซ็นต์ความสนใจที่เปลี่ยนไปตั้งแต่สัปดาห์ที่ 0 ถึงสัปดาห์ที่ q*</p>
+            </div>
+            <div class="relative h-64">
+              <canvas id="lagChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
+            <div class="mb-3">
+              <h3 class="text-sm font-bold text-navy">ผลกระทบสะสมต่อเนื่อง</h3>
+              <p class="text-xs text-slate-500">เปรียบเทียบระหว่างช่วงปกติกับช่วงราคาพุ่งแรง (Surge)</p>
+            </div>
+            <div class="relative h-64">
+              <canvas id="cumChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Plain-Language Interpretation -->
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-goldsoft text-gold flex items-center justify-center text-sm">💡</span>
+            <h3 class="text-sm font-bold text-navy">สรุปผลเข้าใจง่าย</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-ivory border border-stone-200/80 p-3.5 flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-xs">📅</span>
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 font-medium">สัปดาห์แรก</div>
+                <div id="sumFirstPct" class="text-base font-bold text-navy mt-0.5">+0.0%</div>
+                <div id="sumFirstDesc" class="text-xs text-slate-600 mt-0.5">คนเริ่มค้นหาทันที</div>
+              </div>
+            </div>
+            <div class="rounded-xl bg-ivory border border-stone-200/80 p-3.5 flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-xs">📈</span>
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 font-medium">รวมต่อเนื่อง</div>
+                <div id="sumTotalPct" class="text-base font-bold text-gold mt-0.5">+0.0%</div>
+                <div id="sumTotalDesc" class="text-xs text-slate-600 mt-0.5">ใน 2 สัปดาห์</div>
+              </div>
+            </div>
+            <div class="rounded-xl bg-ivory border border-stone-200/80 p-3.5 flex items-start gap-3">
+              <span id="sumMoodIcon" class="shrink-0 w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shadow-xs">🔥</span>
+              <div class="min-w-0">
+                <div class="text-xs text-slate-500 font-medium">อารมณ์ตลาด</div>
+                <div id="sumMoodTitle" class="text-base font-bold text-gold mt-0.5 leading-snug">กระแส FOMO มาแรง!</div>
+                <div id="sumMoodDesc" class="text-xs text-slate-600 mt-0.5">กลัวตกรถแห่ค้นหา</div>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-navy/5 border border-navy/10 px-4 py-3 text-sm text-navy font-medium leading-relaxed flex items-start gap-2.5">
+            <span class="shrink-0 mt-0.5">🗣️</span>
+            <p id="interpretationText"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Simple Minimal Footer -->
+    <footer class="pt-2 pb-4 text-center text-xs text-slate-500">
+      พัฒนาโดย ณัฐธยาน์ บัตริยะ
+    </footer>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      ideal: {
+        label: 'ภาวะตลาดปกติ',
+        desc: 'ข้อมูลนิ่ง ไม่มีข่าวใหญ่แทรกซ้อน',
+        qOpt: 3,
+        r2: 0.6847,
+        lrmNormal: 0.1014,
+        lrmSurge: 0.1974,
+        waldP: '< 0.0001',
+        surgeBadge: 'ขึ้นแรงมาก (พุ่ง ~2 เท่า)',
+        surgeBadgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+        trustStars: '⭐⭐⭐ สูงมาก',
+        trustNote: 'ข้อมูลนิ่ง',
+        deltaSet: -0.015,
+        deltaFx: 0.010,
+        weightsNormal: [0.45, 0.30, 0.17, 0.08],
+        weightsSurge: [0.42, 0.28, 0.19, 0.11],
+      },
+      realistic: {
+        label: 'ภาวะตลาดเหมือนจริง',
+        desc: 'มีกระแสข่าวและความผันผวนทั่วไป',
+        qOpt: 2,
+        r2: 0.4469,
+        lrmNormal: 0.0639,
+        lrmSurge: 0.2242,
+        waldP: '< 0.0001',
+        surgeBadge: 'พุ่งแรงกว่าปกติชัดเจน (~3.5 เท่า)',
+        surgeBadgeClass: 'bg-amber-50 text-amber-800 border border-amber-200',
+        trustStars: '⭐⭐ ปานกลาง',
+        trustNote: 'มีข่าวแทรก',
+        deltaSet: -0.015,
+        deltaFx: 0.010,
+        weightsNormal: [0.52, 0.30, 0.18],
+        weightsSurge: [0.46, 0.32, 0.22],
+      },
+      adverse: {
+        label: 'ภาวะตลาดผันผวนรุนแรง',
+        desc: 'มีเหตุการณ์พลิกผัน/ราคาแกว่งหนัก',
+        qOpt: 4,
+        r2: 0.4182,
+        lrmNormal: 0.1716,
+        lrmSurge: 0.2533,
+        waldP: '0.1673',
+        surgeBadge: 'พุ่งสูงแต่คาดเดายาก',
+        surgeBadgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+        trustStars: '⭐ ค่อนข้างต่ำ',
+        trustNote: 'ตลาดผันผวนหนัก',
+        deltaSet: -0.015,
+        deltaFx: 0.010,
+        weightsNormal: [0.36, 0.25, 0.18, 0.12, 0.09],
+        weightsSurge: [0.35, 0.25, 0.18, 0.12, 0.10],
+      },
+    };
+
+    const DEFAULTS = {
+      scenario: 'realistic',
+      rGold: 3.0,
+      rSet: 0.0,
+      rFx: 0.0,
+    };
+
+    const SURGE_THRESHOLD = 2.5; // > P90 threshold indicator
+    let lagChart = null;
+    let cumChart = null;
+
+    function formatSignedPct(val, digits = 1) {
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(digits)}%`;
+    }
+
+    function updateGoldBadge(rGold) {
+      const badge = document.getElementById('goldStatusBadge');
+      if (rGold >= SURGE_THRESHOLD) {
+        badge.textContent = 'ขึ้นแรงผิดปกติ (Surge)';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap bg-goldsoft text-gold';
+      } else if (rGold <= -SURGE_THRESHOLD) {
+        badge.textContent = 'ราคาปรับตัวลงแรง';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap bg-rose-50 text-rose-700';
+      } else {
+        badge.textContent = 'การเคลื่อนไหวปกติ';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap bg-slate-200/80 text-slate-700';
+      }
+    }
+
+    function computeSimulation(cfg, rGold, rSet, rFx) {
+      const isSurge = rGold >= SURGE_THRESHOLD;
+      const lags = Array.from({ length: cfg.qOpt + 1 }, (_, k) => `สัปดาห์ที่ ${k}`);
+
+      // Convert log-points to percentage change approximation: (exp(delta) - 1) * 100
+      const toPct = (logDelta) => (Math.exp(logDelta) - 1) * 100;
+
+      const controlLog = cfg.deltaSet * rSet + cfg.deltaFx * rFx;
+      const normalLogByLag = cfg.weightsNormal.map((w, i) => cfg.lrmNormal * w * rGold + (i === 0 ? controlLog : 0));
+      const surgeLogByLag = cfg.weightsSurge.map((w, i) => cfg.lrmSurge * w * rGold + (i === 0 ? controlLog : 0));
+
+      const activeLogByLag = isSurge ? surgeLogByLag : normalLogByLag;
+      const activePctByLag = activeLogByLag.map(toPct);
+
+      const cumNormalPct = [];
+      const cumSurgePct = [];
+      let accN = 0;
+      let accS = 0;
+      for (let i = 0; i <= cfg.qOpt; i++) {
+        accN += normalLogByLag[i];
+        accS += surgeLogByLag[i];
+        cumNormalPct.push(toPct(accN));
+        cumSurgePct.push(toPct(accS));
+      }
+
+      const firstWeekPct = activePctByLag[0];
+      const totalPct = isSurge ? cumSurgePct[cfg.qOpt] : cumNormalPct[cfg.qOpt];
+
+      return {
+        isSurge,
+        lags,
+        activePctByLag,
+        cumNormalPct,
+        cumSurgePct,
+        firstWeekPct,
+        totalPct,
+      };
+    }
+
+    function renderCharts(sim, cfg) {
+      const lagCtx = document.getElementById('lagChart').getContext('2d');
+      const cumCtx = document.getElementById('cumChart').getContext('2d');
+
+      if (lagChart) lagChart.destroy();
+      if (cumChart) cumChart.destroy();
+
+      lagChart = new Chart(lagCtx, {
+        type: 'bar',
+        data: {
+          labels: sim.lags,
+          datasets: [
+            {
+              label: sim.isSurge ? 'ความสนใจเพิ่ม/ลดรายสัปดาห์ (ช่วงพุ่งแรง)' : 'ความสนใจเพิ่ม/ลดรายสัปดาห์ (ช่วงปกติ)',
+              data: sim.activePctByLag,
+              backgroundColor: sim.isSurge ? 'rgba(182, 138, 44, 0.88)' : 'rgba(15, 37, 55, 0.82)',
+              borderRadius: 8,
+              maxBarThickness: 48,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatSignedPct(ctx.parsed.y, 2)}`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'ความสนใจ (%)' },
+              grid: { color: '#eef2f6' },
+            },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+
+      cumChart = new Chart(cumCtx, {
+        type: 'line',
+        data: {
+          labels: sim.lags,
+          datasets: [
+            {
+              label: 'ช่วงปกติ',
+              data: sim.cumNormalPct,
+              borderColor: '#0F2537',
+              backgroundColor: '#0F2537',
+              tension: 0.25,
+              borderWidth: 2.5,
+              pointRadius: 4,
+            },
+            {
+              label: 'ช่วงราคาพุ่งแรง (Surge)',
+              data: sim.cumSurgePct,
+              borderColor: '#B68A2C',
+              backgroundColor: '#B68A2C',
+              tension: 0.25,
+              borderWidth: 2.5,
+              pointRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatSignedPct(ctx.parsed.y, 2)}`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'ความสนใจสะสม (%)' },
+              grid: { color: '#eef2f6' },
+            },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    function renderScenarioTable(activeKey) {
+      // Removed scenario comparison table
+    }
+
+    function runSimulation() {
+      const key = document.getElementById('scenarioSelect').value;
+      const rGold = parseFloat(document.getElementById('rGoldSlider').value);
+      const rSet = parseFloat(document.getElementById('rSetSlider').value);
+      const rFx = parseFloat(document.getElementById('rFxSlider').value);
+
+      document.getElementById('rGoldVal').textContent = formatSignedPct(rGold, 1);
+      document.getElementById('rSetVal').textContent = formatSignedPct(rSet, 1);
+      document.getElementById('rFxVal').textContent = formatSignedPct(rFx, 1);
+      updateGoldBadge(rGold);
+
+      const cfg = SCENARIOS[key];
+      const sim = computeSimulation(cfg, rGold, rSet, rFx);
+
+      document.getElementById('activeLagBadge').textContent = `คงอยู่ ${cfg.qOpt} สัปดาห์`;
+      document.getElementById('kpiImpact').textContent = formatSignedPct(sim.firstWeekPct, 1);
+      document.getElementById('kpiCumulative').textContent = formatSignedPct(sim.totalPct, 1);
+      document.getElementById('kpiDuration').textContent = `${cfg.qOpt} สัปดาห์`;
+      document.getElementById('kpiFit').textContent = `R² = ${cfg.r2.toFixed(4)}`;
+
+      const statusEl = document.getElementById('kpiStatus');
+      if (sim.isSurge) {
+        statusEl.textContent = 'กระแสแรง FOMO';
+        statusEl.className = 'text-base sm:text-lg font-bold text-gold mt-1.5 leading-tight';
+      } else if (rGold <= -SURGE_THRESHOLD) {
+        statusEl.textContent = 'ความสนใจชะลอตัว';
+        statusEl.className = 'text-base sm:text-lg font-bold text-rose-700 mt-1.5 leading-tight';
+      } else {
+        statusEl.textContent = 'กระแสปกติ';
+        statusEl.className = 'text-base sm:text-lg font-bold text-navy mt-1.5 leading-tight';
+      }
+
+      const directionText = sim.totalPct >= 0 ? 'เพิ่มขึ้น' : 'ลดลง';
+      const firstDirText = sim.firstWeekPct >= 0 ? 'เพิ่มขึ้น' : 'ลดลง';
+
+      document.getElementById('sumFirstPct').textContent = formatSignedPct(sim.firstWeekPct, 1);
+      document.getElementById('sumFirstDesc').textContent =
+        sim.firstWeekPct >= 0 ? 'คนค้นหาเพิ่มทันที' : 'คนค้นหาลดลงทันที';
+      document.getElementById('sumTotalPct').textContent = formatSignedPct(sim.totalPct, 1);
+      document.getElementById('sumTotalDesc').textContent = `ใน ${cfg.qOpt} สัปดาห์`;
+
+      const sumMoodIcon = document.getElementById('sumMoodIcon');
+      const sumMoodTitle = document.getElementById('sumMoodTitle');
+      const sumMoodDesc = document.getElementById('sumMoodDesc');
+      if (sim.isSurge) {
+        sumMoodIcon.textContent = '🔥';
+        sumMoodTitle.textContent = 'กระแส FOMO มาแรง!';
+        sumMoodTitle.className = 'text-base font-bold text-gold mt-0.5 leading-snug';
+        sumMoodDesc.textContent = 'คนกลัวตกรถแห่ค้นหา';
+      } else if (rGold <= -SURGE_THRESHOLD) {
+        sumMoodIcon.textContent = '❄️';
+        sumMoodTitle.textContent = 'ตลาดซาลง';
+        sumMoodTitle.className = 'text-base font-bold text-rose-700 mt-0.5 leading-snug';
+        sumMoodDesc.textContent = 'คนชะลอการค้นหา';
+      } else {
+        sumMoodIcon.textContent = '😌';
+        sumMoodTitle.textContent = 'ช่วงปกติ';
+        sumMoodTitle.className = 'text-base font-bold text-navy mt-0.5 leading-snug';
+        sumMoodDesc.textContent = 'ติดตามข่าวตามปกติ';
+      }
+
+      const shortSummary = sim.isSurge
+        ? `พอทองขึ้นแรง ${formatSignedPct(rGold, 1)} คนจะรีบค้นหาทันทีในสัปดาห์แรก (${firstDirText} ${Math.abs(sim.firstWeekPct).toFixed(1)}%) และกระแสจะค้างต่อรวม ${directionText} ${Math.abs(sim.totalPct).toFixed(1)}% ใน ${cfg.qOpt} สัปดาห์`
+        : rGold <= -SURGE_THRESHOLD
+          ? `พอทองลงแรง ${formatSignedPct(rGold, 1)} ความสนใจค้นหาจะชะลอตัวลงทันที ${Math.abs(sim.firstWeekPct).toFixed(1)}% และรวม ${directionText} ${Math.abs(sim.totalPct).toFixed(1)}% ใน ${cfg.qOpt} สัปดาห์`
+          : `ราคาทองเปลี่ยนแบบปกติ (${formatSignedPct(rGold, 1)}) ทำให้คนค้นหา${firstDirText}เล็กน้อยราว ${Math.abs(sim.firstWeekPct).toFixed(1)}% ในสัปดาห์แรก และรวม ${directionText} ${Math.abs(sim.totalPct).toFixed(1)}% ใน ${cfg.qOpt} สัปดาห์`;
+
+      document.getElementById('interpretationText').textContent = shortSummary;
+
+      renderCharts(sim, cfg);
+    }
+
+    function resetDefaults() {
+      document.getElementById('scenarioSelect').value = DEFAULTS.scenario;
+      document.getElementById('rGoldSlider').value = DEFAULTS.rGold;
+      document.getElementById('rSetSlider').value = DEFAULTS.rSet;
+      document.getElementById('rFxSlider').value = DEFAULTS.rFx;
+      runSimulation();
+    }
+
+    document.getElementById('simForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runSimulation();
+    });
+    document.getElementById('scenarioSelect').addEventListener('change', runSimulation);
+    document.getElementById('rGoldSlider').addEventListener('input', runSimulation);
+    document.getElementById('rSetSlider').addEventListener('input', runSimulation);
+    document.getElementById('rFxSlider').addEventListener('input', runSimulation);
+    document.getElementById('resetBtn').addEventListener('click', resetDefaults);
+
+    window.addEventListener('DOMContentLoaded', runSimulation);
+  </script>
+</body>
+</html>
